@@ -382,39 +382,39 @@ export async function DELETE(request: Request) {
   return Response.json(deletedChat, { status: 200 });
 }
 
-async function streamToString(stream) {
-  const reader = stream.getReader();
-  let result = '';
+// async function streamToString(stream) {
+//   const reader = stream.getReader();
+//   let result = '';
   
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
+//   try {
+//     while (true) {
+//       const { done, value } = await reader.read();
       
-      if (done) {
-        break;
-      }
+//       if (done) {
+//         break;
+//       }
       
-      // If value is a Uint8Array, convert to string
-      if (value instanceof Uint8Array) {
-        result += new TextDecoder().decode(value);
-      } else {
-        // Otherwise assume it's already a string
-        result += value;
-      }
-    }
-  } finally {
-    reader.releaseLock();
-  }
+//       // If value is a Uint8Array, convert to string
+//       if (value instanceof Uint8Array) {
+//         result += new TextDecoder().decode(value);
+//       } else {
+//         // Otherwise assume it's already a string
+//         result += value;
+//       }
+//     }
+//   } finally {
+//     reader.releaseLock();
+//   }
   
-  return result;
-}
+//   return result;
+// }
 
-// Usage:
-async function handleResponse(response) {
-  if (response.body) {
-    const bodyText = await streamToString(response.body);
-    console.log(bodyText);
-    return bodyText;
-  }
-  return null;
-}
+// // Usage:
+// async function handleResponse(response) {
+//   if (response.body) {
+//     const bodyText = await streamToString(response.body);
+//     console.log(bodyText);
+//     return bodyText;
+//   }
+//   return null;
+// }
