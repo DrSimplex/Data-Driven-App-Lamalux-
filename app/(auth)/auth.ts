@@ -61,15 +61,7 @@ export const {
 
         return { ...user, type: 'regular' };
       },
-    }),
-    Credentials({
-      id: 'guest',
-      credentials: {},
-      async authorize() {
-        const [guestUser] = await createGuestUser();
-        return { ...guestUser, type: 'guest' };
-      },
-    }),
+    })
   ],
   callbacks: {
     async jwt({ token, user }) {
