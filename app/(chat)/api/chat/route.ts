@@ -155,25 +155,25 @@ export async function POST(request: Request) {
         body: JSON.stringify({ query: queries }), 
 				headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, 
 			})
-			
-			if (!results?.data?.length){
-        console.log(await streamToString(results.body))
-				return "No files found"
-			} else {
-				return [
-					"<sources>",
-						results.data.flatMap(res => [
-							`<result file_id='${res.file_id}' file_name='${res.file_name}'>`,
-								...res.content.map(part => `<content>${part.text}</content>`),
-							`</result>`
-						]),
-					"</sources>"
-				].join('\n')
-			}
+			return ''
+			// if (!results?.data?.length){
+      //   console.log(await streamToString(results.body))
+			// 	return "No files found"
+			// } else {
+			// 	return [
+			// 		"<sources>",
+			// 			results.data.flatMap(res => [
+			// 				`<result file_id='${res.file_id}' file_name='${res.file_name}'>`,
+			// 					...res.content.map(part => `<content>${part.text}</content>`),
+			// 				`</result>`
+			// 			]),
+			// 		"</sources>"
+			// 	].join('\n')
+			// }
 		} catch (e) {
 			console.error(e)
-			console.error(`OPENAI File search error: ${e?.status}`)
-			return `Error ${e?.status}: Vector file store seems offline. Please try again in a minute.`
+			console.error(`OPENAI File search error:}`,e)
+			return `Error Vector file store seems offline. Please try again in a minute.`
 		}
 	}
 })
