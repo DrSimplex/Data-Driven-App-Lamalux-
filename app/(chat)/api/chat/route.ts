@@ -154,8 +154,6 @@ export async function POST(request: Request) {
 				method: "POST", 
         body: JSON.stringify({ query: queries }), 
 				headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, 
-				retry: 5, 
-				retryDelay: 1000 
 			})
 			
 			if (!results?.data?.length){
