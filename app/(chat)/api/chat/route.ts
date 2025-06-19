@@ -3,6 +3,7 @@ import {
   appendResponseMessages,
   createDataStream,
   streamText,
+  tool,
 } from 'ai';
 import { auth, type UserType } from '@/app/(auth)/auth';
 import { lamaxUXPrompt, type RequestHints, } from '@/lib/ai/prompts';
@@ -31,6 +32,7 @@ import { after } from 'next/server';
 import type { Chat } from '@/lib/db/schema';
 import { differenceInSeconds } from 'date-fns';
 import { ChatSDKError } from '@/lib/errors';
+import { z } from 'zod';
 
 export const maxDuration = 60;
 
@@ -139,6 +141,44 @@ export async function POST(request: Request) {
     const streamId = generateUUID();
     await createStreamId({ streamId, chatId: id });
 
+
+    const fileSearch = tool({
+	description:`A file search tool`,
+	parameters: z.object({
+		queries: z.array(z.string()).describe("An array of search queries. Generate multiple diverse queries to find relevant files that could assist the user.")
+	}),
+	execute: async ({ queries }) => {
+		try {
+			// Pass the entire array of queries directly to the endpoint
+			const results = await fetch(`https://api.openai.com/v1/vector_stores/vs_6853ba37a04c81918b959fb828104c5e/search`, { 
+				method: "POST", 
+        body: JSON.stringify({ query: queries }), 
+				headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, 
+				retry: 5, 
+				retryDelay: 1000 
+			})
+			
+			if (!results?.data?.length){
+        console.log(await streamToString(results.body))
+				return "No files found"
+			} else {
+				return [
+					"<sources>",
+						results.data.flatMap(res => [
+							`<result file_id='${res.file_id}' file_name='${res.file_name}'>`,
+								...res.content.map(part => `<content>${part.text}</content>`),
+							`</result>`
+						]),
+					"</sources>"
+				].join('\n')
+			}
+		} catch (e) {
+			console.error(e)
+			console.error(`OPENAI File search error: ${e?.status}`)
+			return `Error ${e?.status}: Vector file store seems offline. Please try again in a minute.`
+		}
+	}
+})
     const stream = createDataStream({
       execute: (dataStream) => {
         const result = streamText({
@@ -146,18 +186,14 @@ export async function POST(request: Request) {
           system: lamaxUXPrompt,
           providerOptions: {
              openai: { 
-   
- tools:[{
-        "type": "file_search",
-        "vector_store_ids": ["vs_6853ba37a04c81918b959fb828104c5e"]
-    }]
+
              },
           },
           messages,
           maxSteps: 5,
           experimental_generateMessageId: generateUUID,
           tools: {
-
+              fileSearch
           },
           onFinish: async ({ response }) => {
             if (session.user?.id) {
@@ -346,4 +382,41 @@ export async function DELETE(request: Request) {
   const deletedChat = await deleteChatById({ id });
 
   return Response.json(deletedChat, { status: 200 });
+}
+
+async function streamToString(stream) {
+  const reader = stream.getReader();
+  let result = '';
+  
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      
+      if (done) {
+        break;
+      }
+      
+      // If value is a Uint8Array, convert to string
+      if (value instanceof Uint8Array) {
+        result += new TextDecoder().decode(value);
+      } else {
+        // Otherwise assume it's already a string
+        result += value;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  
+  return result;
+}
+
+// Usage:
+async function handleResponse(response) {
+  if (response.body) {
+    const bodyText = await streamToString(response.body);
+    console.log(bodyText);
+    return bodyText;
+  }
+  return null;
 }
