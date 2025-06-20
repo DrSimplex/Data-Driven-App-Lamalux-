@@ -16,7 +16,7 @@ export default async function Page() {
         />
       </div>
       
-      <Link href="/">
+      <Link href="/new">
         <Button className="px-8 py-6 text-lg font-medium bg-blue-600 hover:bg-blue-700">
           Start
         </Button>

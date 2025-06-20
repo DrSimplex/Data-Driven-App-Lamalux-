@@ -45,6 +45,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/new',
     '/',
     '/chat/:id',
     '/api/:path*',
