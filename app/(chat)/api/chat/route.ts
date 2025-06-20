@@ -21,7 +21,6 @@ import { generateUUID, getTrailingMessageId } from '@/lib/utils';
 import { generateTitleFromUserMessage } from '../../actions';
 import { isProductionEnvironment } from '@/lib/constants';
 import { myProvider } from '@/lib/ai/providers';
-import { entitlementsByUserType } from '@/lib/ai/entitlements';
 import { postRequestBodySchema, type PostRequestBody } from './schema';
 import { geolocation } from '@vercel/functions';
 import {
@@ -85,9 +84,6 @@ export async function POST(request: Request) {
       differenceInHours: 24,
     });
 
-    if (messageCount > entitlementsByUserType[userType].maxMessagesPerDay) {
-      return new ChatSDKError('rate_limit:chat').toResponse();
-    }
 
     const chat = await getChatById({ id });
 
@@ -143,37 +139,33 @@ export async function POST(request: Request) {
 
 
     const fileSearch = tool({
-	description:`A file search tool`,
+	description:`Sobald du alli Angabe hesch, verarbeitetsch die mit de Priminfo-Date und listisch d’Prämie vo alli verfügbare Krankekasse i de Region u Modellkonfiguration uuf – sortiert oder gruppiert.`,
 	parameters: z.object({
 		queries: z.array(z.string()).describe("An array of search queries. Generate multiple diverse queries to find relevant files that could assist the user.")
 	}),
 	execute: async ({ queries }) => {
 		try {
 			// Pass the entire array of queries directly to the endpoint
-			const results = await fetch(`https://api.openai.com/v1/vector_stores/vs_6853ba37a04c81918b959fb828104c5e/search`, { 
+			const response = await fetch(`https://api.openai.com/v1/vector_stores/vs_6853ba37a04c81918b959fb828104c5e/search`, { 
 				method: "POST", 
-        body: JSON.stringify({ query: queries }), 
+        body: JSON.stringify({ query: queries, max_num_results: 3 }), 
 				headers: { "Authorization": `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" }, 
 			})
-			return ''
-			// if (!results?.data?.length){
-      //   console.log(await streamToString(results.body))
-			// 	return "No files found"
-			// } else {
-			// 	return [
-			// 		"<sources>",
-			// 			results.data.flatMap(res => [
-			// 				`<result file_id='${res.file_id}' file_name='${res.file_name}'>`,
-			// 					...res.content.map(part => `<content>${part.text}</content>`),
-			// 				`</result>`
-			// 			]),
-			// 		"</sources>"
-			// 	].join('\n')
-			// }
+
+     const json = await response.json()
+			if (!json?.data?.length){
+        console.log('no data')
+				return ""
+			} 
+				return [
+						json.data.flatMap((res:any) => [
+								...res.content.map((part:any) => `${part.text}`),
+						]),
+				]
+			
 		} catch (e) {
-			console.error(e)
-			console.error(`OPENAI File search error:}`,e)
-			return `Error Vector file store seems offline. Please try again in a minute.`
+			console.error('OPENAI File search error:',e)
+			return ''
 		}
 	}
 })
@@ -381,40 +373,3 @@ export async function DELETE(request: Request) {
 
   return Response.json(deletedChat, { status: 200 });
 }
-
-// async function streamToString(stream) {
-//   const reader = stream.getReader();
-//   let result = '';
-  
-//   try {
-//     while (true) {
-//       const { done, value } = await reader.read();
-      
-//       if (done) {
-//         break;
-//       }
-      
-//       // If value is a Uint8Array, convert to string
-//       if (value instanceof Uint8Array) {
-//         result += new TextDecoder().decode(value);
-//       } else {
-//         // Otherwise assume it's already a string
-//         result += value;
-//       }
-//     }
-//   } finally {
-//     reader.releaseLock();
-//   }
-  
-//   return result;
-// }
-
-// // Usage:
-// async function handleResponse(response) {
-//   if (response.body) {
-//     const bodyText = await streamToString(response.body);
-//     console.log(bodyText);
-//     return bodyText;
-//   }
-//   return null;
-// }

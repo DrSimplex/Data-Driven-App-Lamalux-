@@ -40,7 +40,7 @@ const PurePreviewMessage = ({
   requiresScrollPadding: boolean;
 }) => {
   const [mode, setMode] = useState<'view' | 'edit'>('view');
-
+console.log(message)
   return (
     <AnimatePresence>
       <motion.div
@@ -212,6 +212,8 @@ const PurePreviewMessage = ({
                           result={result}
                           isReadonly={isReadonly}
                         />
+                      ) :toolName === 'fileSearch' ? (
+                        ''
                       ) : (
                         <pre>{JSON.stringify(result, null, 2)}</pre>
                       )}

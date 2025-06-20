@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
-import { isDevelopmentEnvironment } from './lib/constants';
+import { guestRegex, isDevelopmentEnvironment } from './lib/constants';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -23,19 +23,20 @@ export async function middleware(request: NextRequest) {
     secureCookie: !isDevelopmentEnvironment,
   });
 
-  
+  if (!token) {
 
-  if (!token && !['/login', '/register', '/landing'].includes(pathname)) {
+
     const redirectUrl = encodeURIComponent(request.url);
 
     return NextResponse.redirect(
-      // new URL(`/landing`, request.url),
-      new URL(`/login?redirectUrl=${redirectUrl}`, request.url),
+      new URL(`/api/auth/guest?redirectUrl=${redirectUrl}`, request.url),
+
     );
   }
 
+  const isGuest = guestRegex.test(token?.email ?? '');
 
-  if (token && ['/login', '/register'].includes(pathname)) {
+  if (token && !isGuest && ['/login', '/register'].includes(pathname)) {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
